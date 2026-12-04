@@ -3,6 +3,10 @@ name: CI
 on:
   push:
     branches: [main]
+    # Docs-only pushes skip CI; code, workflow, and tag pushes still run.
+    paths-ignore:
+      - '*.md'
+      - '**/*.md'
     tags: ['v*']
   pull_request:
     branches: [main]
@@ -18,12 +22,20 @@ permissions:
   packages: write
 
 env:
-  LUNET_VERSION: v0.19.0
+  LUNET_VERSION: v0.20.0
+
+# Cancel superseded runs for the same ref (branch/tag/PR head). The per-ref
+# key means different refs never cancel each other; only newer work on the
+# same ref supersedes older work.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
 
 jobs:
   build-linux-amd64:
     name: Build Linux amd64
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -35,7 +47,7 @@ jobs:
       - name: Fetch Lunet Runtime
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: luajit scripts/lunet_fetch_release_v0.19.0.lua
+        run: luajit scripts/lunet_fetch_release_v0.20.0.lua
 
       - name: Smoke Test
         run: |
@@ -64,6 +76,7 @@ jobs:
   build-linux-arm64:
     name: Build Linux arm64
     runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -75,7 +88,7 @@ jobs:
       - name: Fetch Lunet Runtime
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: luajit scripts/lunet_fetch_release_v0.19.0.lua
+        run: luajit scripts/lunet_fetch_release_v0.20.0.lua
 
       - name: Smoke Test
         run: |
@@ -104,6 +117,7 @@ jobs:
   build-macos:
     name: Build macOS
     runs-on: macos-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -113,7 +127,7 @@ jobs:
       - name: Fetch Lunet Runtime
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: luajit scripts/lunet_fetch_release_v0.19.0.lua
+        run: luajit scripts/lunet_fetch_release_v0.20.0.lua
 
       - name: Smoke Test
         run: |
@@ -142,7 +156,8 @@ jobs:
   build-windows:
     name: Build Windows amd64
     runs-on: windows-latest
-    # Non-blocking: upstream v0.19.0 Windows archive lacks lunet.jsonic et al
+    timeout-minutes: 30
+    # Non-blocking: upstream Windows archives lack lunet.jsonic et al
     # (lua-lunet/lunet#268), so the smoke test fails. Re-block once upstream
     # publishes a fixed Windows archive.
     continue-on-error: true
@@ -190,6 +205,7 @@ jobs:
   docker:
     name: Build Docker Image
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     needs: [build-linux-amd64, build-linux-arm64]
     if: github.event_name == 'workflow_dispatch' || (github.ref == 'refs/heads/main' && github.event_name == 'push')
     steps:
@@ -256,6 +272,7 @@ jobs:
   nightly:
     name: Nightly Release
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     needs: [build-linux-amd64, build-linux-arm64, build-macos, build-windows]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
 
@@ -300,6 +317,7 @@ jobs:
   release:
     name: Tagged Release
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     needs: [build-linux-amd64, build-linux-arm64, build-macos, build-windows]
     if: startsWith(github.ref, 'refs/tags/v')
 
