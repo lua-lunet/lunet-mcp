@@ -60,8 +60,9 @@ jobs:
 
       - name: Package
         run: |
-          mkdir -p dist
-          cp -r .lunet/${{ env.LUNET_VERSION }}/* dist/
+          mkdir -p dist/.lunet/${{ env.LUNET_VERSION }}
+          cp -r .lunet/${{ env.LUNET_VERSION }}/* dist/.lunet/${{ env.LUNET_VERSION }}/
+          cp -r scripts dist/
           cp -r app test dist/
           cp Makefile README.md run.sh dist/
           [ -f lunet-mcp-scm-1.rockspec ] && cp lunet-mcp-scm-1.rockspec dist/ || true
@@ -101,8 +102,9 @@ jobs:
 
       - name: Package
         run: |
-          mkdir -p dist
-          cp -r .lunet/${{ env.LUNET_VERSION }}/* dist/
+          mkdir -p dist/.lunet/${{ env.LUNET_VERSION }}
+          cp -r .lunet/${{ env.LUNET_VERSION }}/* dist/.lunet/${{ env.LUNET_VERSION }}/
+          cp -r scripts dist/
           cp -r app test dist/
           cp Makefile README.md run.sh dist/
           [ -f lunet-mcp-scm-1.rockspec ] && cp lunet-mcp-scm-1.rockspec dist/ || true
@@ -140,8 +142,9 @@ jobs:
 
       - name: Package
         run: |
-          mkdir -p dist
-          cp -r .lunet/${{ env.LUNET_VERSION }}/* dist/
+          mkdir -p dist/.lunet/${{ env.LUNET_VERSION }}
+          cp -r .lunet/${{ env.LUNET_VERSION }}/* dist/.lunet/${{ env.LUNET_VERSION }}/
+          cp -r scripts dist/
           cp -r app test dist/
           cp Makefile README.md run.sh dist/
           [ -f lunet-mcp-scm-1.rockspec ] && cp lunet-mcp-scm-1.rockspec dist/ || true
@@ -184,8 +187,9 @@ jobs:
       - name: Package
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Copy-Item -Recurse .lunet\${{ env.LUNET_VERSION }}\* -Destination dist\
+          New-Item -ItemType Directory -Force -Path dist\.lunet\${{ env.LUNET_VERSION }} | Out-Null
+          Copy-Item -Recurse .lunet\${{ env.LUNET_VERSION }}\* -Destination dist\.lunet\${{ env.LUNET_VERSION }}\
+          Copy-Item -Recurse scripts -Destination dist\scripts
           Copy-Item -Recurse app -Destination dist\app
           Copy-Item -Recurse test -Destination dist\test
           Copy-Item Makefile -Destination dist\
