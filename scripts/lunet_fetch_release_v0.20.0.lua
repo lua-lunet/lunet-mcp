@@ -4,7 +4,7 @@
 --
 -- This file is a TEMPLATE: CI renders it per release as
 --   lunet_fetch_release_<tag>.lua
--- by substituting v0.19.0. Do not hand-edit rendered copies.
+-- by substituting v0.20.0. Do not hand-edit rendered copies.
 --
 -- Result layout (relative to the current working directory):
 --   .lunet/<tag>/lunet-run     (lunet-run.exe on Windows)
@@ -31,7 +31,7 @@
 -- certutil on Windows), tar (Windows 10+ ships bsdtar as tar.exe, which also
 -- reads .zip). Runs on Lua 5.1+ and LuaJIT.
 
-local RELEASE_TAG = "v0.19.0"
+local RELEASE_TAG = "v0.20.0"
 local REPO = "lua-lunet/lunet"
 
 local DEST = ".lunet/" .. RELEASE_TAG
@@ -135,24 +135,23 @@ end
 -- asset can never match a different asset's digest.
 local function fetch_expected_digest(asset)
 	local api = "https://api.github.com/repos/" .. REPO .. "/releases/tags/" .. RELEASE_TAG
-	-- Use GITHUB_TOKEN when present (e.g. CI) so the unauthenticated 60 req/h
-	-- per-IP API limit cannot rate-limit the metadata query. Vendored-copy
-	-- deviation; drop on the next upstream re-vendor.
-	local token = os.getenv("GITHUB_TOKEN")
-	local auth_header = token and (' -H "Authorization: Bearer ' .. token .. '"') or ""
 	local json = capture(
 		'curl -fsSL --connect-timeout 10 --max-time 30'
 			.. ' -H "Accept: application/vnd.github+json"'
 			.. ' -H "User-Agent: lunet-fetch-release"'
-			.. auth_header
 			.. ' "' .. api .. '"'
 	)
 	if not json or json == "" then
 		die("could not query release metadata: " .. api)
 	end
 	local assets_start = json:find('"assets"%s*:%s*%[') or 1
-	local needle = '"name":"' .. asset .. '"'
-	local _, name_end = json:find(needle, assets_start, true)
+	-- GitHub's API serializes asset names with optional whitespace after the
+	-- colon ("name": "..." vs "name":"..."); match both. The asset name is
+	-- escaped so its dots/dashes are literal pattern characters. Vendored-copy
+	-- deviation; drop once upstream tolerates both forms.
+	local escaped = asset:gsub("(%W)", "%%%1")
+	local needle = '"name"%s*:%s*"' .. escaped .. '"'
+	local _, name_end = json:find(needle, assets_start)
 	if not name_end then
 		die("asset " .. asset .. " not found in release " .. RELEASE_TAG .. " metadata")
 	end
