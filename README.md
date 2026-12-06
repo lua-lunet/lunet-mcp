@@ -1,6 +1,6 @@
 # lunet-mcp
 
-[![Lunet v0.20.0](https://img.shields.io/badge/Lunet-v0.20.0-blue?logo=lua&logoColor=white)](https://github.com/lua-lunet/lunet/releases/tag/v0.20.0)
+[![Lunet v0.21.6](https://img.shields.io/badge/Lunet-v0.21.6-blue?logo=lua&logoColor=white)](https://github.com/lua-lunet/lunet/releases/tag/v0.21.6)
 
 A minimal MCP (Model Context Protocol) server demonstrating Tavily web search, built on the [Lunet](https://github.com/lua-lunet/lunet) framework. Supports both the modern **Streamable HTTP** transport (spec 2025-03-26) and the legacy **HTTP+SSE** transport (spec 2024-11-05).
 
@@ -90,14 +90,15 @@ echo "TAVILY_API_KEY=your_key_here" > .env
 ### Windows (amd64)
 
 ```powershell
-# Download and extract the zip from GitHub releases
+# Download and extract the zip from GitHub releases, then read
+# windows/README.md for the PowerShell scripts.
 # Then in the extracted directory:
 
 # Set up API key
 echo TAVILY_API_KEY=your_key_here > .env
 
 # Run
-.\run.bat
+.\windows\start.ps1
 ```
 
 ## Testing with Docker
@@ -267,7 +268,7 @@ Search the web using Tavily AI search engine.
 
 ## Development and Running
 
-Consumes official pre-built Lunet v0.20.0 release archives via the vendored fetcher script.
+Consumes official pre-built Lunet v0.21.6 release archives via the vendored fetcher script.
 
 ### Prerequisites
 
@@ -283,7 +284,7 @@ Consumes official pre-built Lunet v0.20.0 release archives via the vendored fetc
 git clone https://github.com/lua-lunet/lunet-mcp.git
 cd lunet-mcp
 
-# Fetch pre-built Lunet v0.20.0 runtime and type definitions
+# Fetch pre-built Lunet v0.21.6 runtime and type definitions
 make build
 
 # Configure API key

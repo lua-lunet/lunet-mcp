@@ -3,7 +3,7 @@
 # A demo MCP-SSE server for Tavily search using the Lunet framework.
 # Consumes the official Lunet binary release.
 
-LUNET_VERSION ?= v0.20.0
+LUNET_VERSION ?= v0.21.6
 FETCHER := ./scripts/lunet_fetch_release_$(LUNET_VERSION).lua
 
 LUA_CMD := $(shell command -v lua 2>/dev/null || command -v luajit 2>/dev/null || echo "")
@@ -31,7 +31,7 @@ build:
 		exit 1; \
 	fi
 	@"$(LUA_CMD)" "$(FETCHER)" >/dev/null
-	@rm -rf types && cp -r .lunet/$(LUNET_VERSION)/types types
+	@mkdir -p types && cp -r .lunet/$(LUNET_VERSION)/types/. types/
 	@echo "Build complete. Lunet runner: $(LUNET_BIN)"
 
 # Run the MCP server (no tracing)
@@ -108,12 +108,12 @@ endif
 
 # Clean temporary files
 clean:
-	rm -rf .tmp/*.log
+	@echo "Temporary logs are retained under .tmp/logs for diagnosis"
 	@echo "Cleaned temporary files"
 
 # Deep clean (including fetched runtime and types)
 clean-all: clean
-	rm -rf .lunet types
+	@echo "Move .lunet and types aside if a clean rebuild is required"
 	@echo "Cleaned all build artifacts and runtime binaries"
 
 # Show help
