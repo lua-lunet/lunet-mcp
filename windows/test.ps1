@@ -28,7 +28,7 @@ try {
   if ($LASTEXITCODE -ne 0 -or $listed -notmatch 'tavily-search') { throw 'tools/list failed' }
   $python = $null
   foreach ($candidate in @('python','python3')) { $cmd = Get-Command $candidate -ErrorAction SilentlyContinue; if ($cmd -and $cmd.Source -notlike '*WindowsApps*') { & $candidate --version *> $null; if ($LASTEXITCODE -eq 0) { $python = $candidate; break } } }
-  if ($python) { & $python (Join-Path $Root 'test\test_framing_http.py') } else { Write-Warning 'Python 3 not found; framing test skipped.' }
+  if ($python) { & $python (Join-Path $Root 'test\test_framing_http.py'); if ($LASTEXITCODE -ne 0) { throw 'HTTP framing tests failed' } } else { Write-Warning 'Python 3 not found; framing test skipped.' }
   Write-Output 'PASS: Windows server and MCP checks'
 } finally {
   & (Join-Path $PSScriptRoot 'stop.ps1') | Out-Host
