@@ -2,7 +2,7 @@ param([string]$Output = 'lunet-mcp-windows-amd64.zip')
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
 $Version = if ($env:LUNET_VERSION) { $env:LUNET_VERSION } else { 'v0.21.6' }
-$ExpectedSha256 = 'fd6feaf292c610c7a426c1626af0cb5bb756a6ea79fab941fd48075439073e'
+$ExpectedSha256 = 'fd6feaf292c610c7a426c1626af0cb5bb756a6ea79fab94146fd48075439073e'
 $runtime = Join-Path $Root ".lunet\$Version"
 if (-not (Test-Path -LiteralPath (Join-Path $runtime 'lunet-run.exe'))) {
   $archive = Join-Path $Root "lunet-windows-amd64-$Version.zip"
