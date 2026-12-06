@@ -23,6 +23,9 @@ permissions:
 
 env:
   LUNET_VERSION: v0.21.6
+  LUNET_LINUX_AMD64_SHA256: 371a21c881f1c671e40dc3fe8af55af4b273bbb1a986acebf193afe910fbdfcd
+  LUNET_LINUX_ARM64_SHA256: 805f8847a1206224953fc9b7befddbd893f128d246c42eafa440624874a5deb3
+  LUNET_MACOS_SHA256: cabc84f6455b92ee4d52504e85b7d67f23aad8566c1a8952deada6e1822699aa
   LUNET_WINDOWS_SHA256: fd6feaf292c610c7a426c1626af0cb5bb756a6ea79fab941fd48075439073e
 
 # Cancel superseded runs for the same ref (branch/tag/PR head). The per-ref
@@ -52,9 +55,11 @@ jobs:
           sudo apt-get install -y libuv1 libluajit-5.1-2 libcurl4 zlib1g luajit
 
       - name: Fetch Lunet Runtime
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: luajit scripts/lunet_fetch_release_v0.21.6.lua
+        run: |
+          curl -fsSL -o lunet-linux-amd64.tar.gz "https://github.com/lua-lunet/lunet/releases/download/${LUNET_VERSION}/lunet-linux-amd64.tar.gz"
+          echo "${LUNET_LINUX_AMD64_SHA256}  lunet-linux-amd64.tar.gz" | sha256sum -c -
+          mkdir -p .lunet/${LUNET_VERSION}
+          tar -xzf lunet-linux-amd64.tar.gz -C .lunet/${LUNET_VERSION}
 
       - name: Smoke Test
         run: |
@@ -101,9 +106,11 @@ jobs:
           sudo apt-get install -y libuv1 libluajit-5.1-2 libcurl4 zlib1g luajit
 
       - name: Fetch Lunet Runtime
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: luajit scripts/lunet_fetch_release_v0.21.6.lua
+        run: |
+          curl -fsSL -o lunet-linux-arm64.tar.gz "https://github.com/lua-lunet/lunet/releases/download/${LUNET_VERSION}/lunet-linux-arm64.tar.gz"
+          echo "${LUNET_LINUX_ARM64_SHA256}  lunet-linux-arm64.tar.gz" | sha256sum -c -
+          mkdir -p .lunet/${LUNET_VERSION}
+          tar -xzf lunet-linux-arm64.tar.gz -C .lunet/${LUNET_VERSION}
 
       - name: Smoke Test
         run: |
@@ -148,9 +155,11 @@ jobs:
         run: brew install pkg-config libuv luajit zlib curl
 
       - name: Fetch Lunet Runtime
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: luajit scripts/lunet_fetch_release_v0.21.6.lua
+        run: |
+          curl -fsSL -o lunet-macos.tar.gz "https://github.com/lua-lunet/lunet/releases/download/${LUNET_VERSION}/lunet-macos.tar.gz"
+          echo "${LUNET_MACOS_SHA256}  lunet-macos.tar.gz" | shasum -a 256 -c -
+          mkdir -p .lunet/${LUNET_VERSION}
+          tar -xzf lunet-macos.tar.gz -C .lunet/${LUNET_VERSION}
 
       - name: Smoke Test
         run: |
@@ -189,7 +198,7 @@ jobs:
         shell: pwsh
         run: |
           curl.exe -fsSL -o lunet-windows-amd64.zip "https://github.com/lua-lunet/lunet/releases/download/${{ env.LUNET_VERSION }}/lunet-windows-amd64.zip"
-          if ((Get-FileHash lunet-windows-amd64.zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne '${{ env.LUNET_WINDOWS_SHA256 }}') { throw 'Lunet Windows archive SHA-256 mismatch' }
+          if ((Get-FileHash lunet-windows-amd64.zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne $env:LUNET_WINDOWS_SHA256) { throw 'Lunet Windows archive SHA-256 mismatch' }
           Expand-Archive -Path lunet-windows-amd64.zip -DestinationPath .lunet\${{ env.LUNET_VERSION }}
 
       - name: Smoke Test
