@@ -22,14 +22,15 @@ permissions:
   packages: write
 
 env:
-  LUNET_VERSION: v0.20.0
+  LUNET_VERSION: v0.21.6
+  LUNET_WINDOWS_SHA256: fd6feaf292c610c7a426c1626af0cb5bb756a6ea79fab941fd48075439073e
 
 # Cancel superseded runs for the same ref (branch/tag/PR head). The per-ref
 # key means different refs never cancel each other; only newer work on the
 # same ref supersedes older work.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.head.ref || github.ref_name }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
   build-linux-amd64:
@@ -39,6 +40,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Cache Lunet runtime
+        uses: actions/cache@v4
+        with:
+          path: .lunet/${{ env.LUNET_VERSION }}
+          key: lunet-${{ runner.os }}-${{ runner.arch }}-${{ env.LUNET_VERSION }}
+
       - name: Install Dependencies
         run: |
           sudo apt-get update
@@ -47,7 +54,7 @@ jobs:
       - name: Fetch Lunet Runtime
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: luajit scripts/lunet_fetch_release_v0.20.0.lua
+        run: luajit scripts/lunet_fetch_release_v0.21.6.lua
 
       - name: Smoke Test
         run: |
@@ -64,7 +71,8 @@ jobs:
           cp -r .lunet/${{ env.LUNET_VERSION }}/* dist/.lunet/${{ env.LUNET_VERSION }}/
           cp -r scripts dist/
           cp -r app test dist/
-          cp Makefile README.md run.sh dist/
+          cp Makefile README.md README-CN.md run.sh dist/
+          cp -r windows dist/
           [ -f lunet-mcp-scm-1.rockspec ] && cp lunet-mcp-scm-1.rockspec dist/ || true
           tar -czvf lunet-mcp-linux-amd64.tar.gz -C dist .
 
@@ -81,6 +89,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Cache Lunet runtime
+        uses: actions/cache@v4
+        with:
+          path: .lunet/${{ env.LUNET_VERSION }}
+          key: lunet-${{ runner.os }}-${{ runner.arch }}-${{ env.LUNET_VERSION }}
+
       - name: Install Dependencies
         run: |
           sudo apt-get update
@@ -89,7 +103,7 @@ jobs:
       - name: Fetch Lunet Runtime
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: luajit scripts/lunet_fetch_release_v0.20.0.lua
+        run: luajit scripts/lunet_fetch_release_v0.21.6.lua
 
       - name: Smoke Test
         run: |
@@ -106,7 +120,8 @@ jobs:
           cp -r .lunet/${{ env.LUNET_VERSION }}/* dist/.lunet/${{ env.LUNET_VERSION }}/
           cp -r scripts dist/
           cp -r app test dist/
-          cp Makefile README.md run.sh dist/
+          cp Makefile README.md README-CN.md run.sh dist/
+          cp -r windows dist/
           [ -f lunet-mcp-scm-1.rockspec ] && cp lunet-mcp-scm-1.rockspec dist/ || true
           tar -czvf lunet-mcp-linux-arm64.tar.gz -C dist .
 
@@ -123,13 +138,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Cache Lunet runtime
+        uses: actions/cache@v4
+        with:
+          path: .lunet/${{ env.LUNET_VERSION }}
+          key: lunet-${{ runner.os }}-${{ runner.arch }}-${{ env.LUNET_VERSION }}
+
       - name: Install Dependencies
         run: brew install pkg-config libuv luajit zlib curl
 
       - name: Fetch Lunet Runtime
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: luajit scripts/lunet_fetch_release_v0.20.0.lua
+        run: luajit scripts/lunet_fetch_release_v0.21.6.lua
 
       - name: Smoke Test
         run: |
@@ -146,7 +167,8 @@ jobs:
           cp -r .lunet/${{ env.LUNET_VERSION }}/* dist/.lunet/${{ env.LUNET_VERSION }}/
           cp -r scripts dist/
           cp -r app test dist/
-          cp Makefile README.md run.sh dist/
+          cp Makefile README.md README-CN.md run.sh dist/
+          cp -r windows dist/
           [ -f lunet-mcp-scm-1.rockspec ] && cp lunet-mcp-scm-1.rockspec dist/ || true
           tar -czvf lunet-mcp-macos.tar.gz -C dist .
 
@@ -160,10 +182,6 @@ jobs:
     name: Build Windows amd64
     runs-on: windows-latest
     timeout-minutes: 30
-    # Non-blocking: upstream Windows archives lack lunet.jsonic et al
-    # (lua-lunet/lunet#268), so the smoke test fails. Re-block once upstream
-    # publishes a fixed Windows archive.
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
 
@@ -171,18 +189,14 @@ jobs:
         shell: pwsh
         run: |
           curl.exe -fsSL -o lunet-windows-amd64.zip "https://github.com/lua-lunet/lunet/releases/download/${{ env.LUNET_VERSION }}/lunet-windows-amd64.zip"
+          if ((Get-FileHash lunet-windows-amd64.zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne '${{ env.LUNET_WINDOWS_SHA256 }}') { throw 'Lunet Windows archive SHA-256 mismatch' }
           Expand-Archive -Path lunet-windows-amd64.zip -DestinationPath .lunet\${{ env.LUNET_VERSION }}
 
       - name: Smoke Test
         shell: pwsh
         run: |
-          $proc = Start-Process -FilePath ".\.lunet\${{ env.LUNET_VERSION }}\lunet-run.exe" -ArgumentList "app\main.lua" -PassThru
-          Start-Sleep -Seconds 2
-          try {
-            curl.exe -s --max-time 3 http://localhost:8080/
-          } finally {
-            Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
-          }
+          $env:PORT = '8080'
+          .\windows\test.ps1
 
       - name: Package
         shell: pwsh
@@ -193,8 +207,9 @@ jobs:
           Copy-Item -Recurse app -Destination dist\app
           Copy-Item -Recurse test -Destination dist\test
           Copy-Item Makefile -Destination dist\
-          Copy-Item README.md -Destination dist\
+          Copy-Item README.md,README-CN.md -Destination dist\
           Copy-Item run.sh -Destination dist\
+          Copy-Item -Recurse windows -Destination dist\windows
           if (Test-Path lunet-mcp-scm-1.rockspec) { Copy-Item lunet-mcp-scm-1.rockspec -Destination dist\ }
           Push-Location dist
           7z a ../lunet-mcp-windows-amd64.zip .
@@ -343,6 +358,18 @@ jobs:
         with:
           name: Release ${{ steps.version.outputs.VERSION }}
           body: |
+            ## Highlights
+
+            Lunet MCP demo built against the official Lunet ${{ env.LUNET_VERSION }} runtime.
+
+            ## Binaries
+
+            The archives contain the demo source, tests, Windows scripts, and matching Lunet runtime dependencies.
+
+            ## Quick Start
+
+            On Windows, extract the ZIP and run `windows\\test.ps1` or `windows\\start.ps1`.
+
             ## Release ${{ steps.version.outputs.VERSION }}
 
             ### Binaries
